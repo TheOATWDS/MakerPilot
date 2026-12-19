@@ -11,16 +11,21 @@ def one(source, pattern):
     print(source.count("\n", 0, hit.start())+1, hit[0].strip())
     return hit[1]
 
-def inspect(folder, esp):
+def extract(folder, esp):
     ioc, = folder.glob("*.ioc")
     pins = ioc.read_text(errors="replace")
     main = (folder/"Core/Src/main.c").read_text(errors="replace")
+    signals = {}
     for role in ("TX", "RX"):
-        one(pins, rf"^(P[A-Z]\d+)\.Signal=USART1_{role}[ \t]*$")
-        one(esp, rf"^[ \t]*#define[ \t]+LINK_{role}_GPIO[ \t]+(\d+)[ \t]*(?:/\*.*?\*/)?[ \t]*$")
+        signals["STM_"+role] = one(pins, rf"^(P[A-Z]\d+)\.Signal=USART1_{role}[ \t]*$")
+        signals["ESP_"+role] = "GPIO"+one(esp, rf"^[ \t]*#define[ \t]+LINK_{role}_GPIO[ \t]+(\d+)[ \t]*(?:/\*.*?\*/)?[ \t]*$")
     a = one(main, r"^[ \t]*huart1\.Init\.BaudRate\s*=\s*(\d+);")
     b = one(esp, r"^[ \t]*#define[ \t]+LINK_BAUD[ \t]+(\d+)[ \t]*$")
-    return int(a) == int(b)
+    return signals, int(a), int(b)
+
+def inspect(folder, esp):
+    _, a, b = extract(folder, esp)
+    return a == b
 
 if __name__ == "__main__":
     folder, path = map(Path, sys.argv[1:])

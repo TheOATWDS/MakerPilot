@@ -15,3 +15,14 @@
 SCH_CASE1_LED 的 P1 通过 format validate。基线 J1.1 与 LED1.2 共 GND，J1.2 与 R1.1 共 VCC，R1.2 与 LED1.1 共 LED_A。在临时副本里删除 LED_A 导线后，最后两个引脚网络均为空，其余不变。另一份完整副本重新导出恢复六脚三网。读取 components 的 props.Designator 和 pinInfoMap，不能把两处空网络判为相连。pins.js 只读，不执行断线操作。
 
 固件探针仅针对当前源码写法，打印 STM32 PA9/PA10、ESP32 GPIO1/2 和速率。两端均 115200，内存中单改 ESP32 为 9600 后差异检出。该脚本会执行此特定负例，不能用于任意工程。尚未验证实际烧录版本、双板网表或波形。
+
+## 双板 UART 接口实验
+
+Python 3.13，无第三方依赖。在此目录运行 python -B -m unittest -v 可离线复现 8 项测试。三份 JSON 均由 pins.js 在嘉立创专业版的 Schematic5 / P1 导出。原工程副本仅在本地保存。J1 表示 XIAO 的 GPIO1、GPIO2、GND，J2 表示 STM32 的 PA10、PA9、GND，顺序为 1 至 3。编号仅代表实验连接器。检查依赖这套映射和 probe.py 支持的源码格式。
+
+    python check.py oneway.json "<STM32目录>" "<app_main.cpp路径>"
+    python check.py oneway.json "<STM32目录>" "<app_main.cpp路径>" --duplex
+    python check.py twoway.json "<STM32目录>" "<app_main.cpp路径>" --duplex
+    python check.py conflict.json "<STM32目录>" "<app_main.cpp路径>"
+
+在本次双方均为 115200 的固件中依次应通过、缺少回传、通过、发送端冲突且正向缺失。退出码 0 通过，1 冲突，2 输入无法判定。仅检查源码中指定引脚、速率和直连网络，未验证预处理、实际波形、协议应答或板级电气特性。冲突图仅用于软件测试。
