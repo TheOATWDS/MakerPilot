@@ -18,7 +18,7 @@ SCH_CASE1_LED 的 P1 通过 format validate。基线 J1.1 与 LED1.2 共 GND，J
 
 ## 双板 UART 接口实验
 
-Python 3.13，无第三方依赖。在此目录运行 python -B -m unittest -v 可离线复现 8 项测试。三份 JSON 均由 pins.js 在嘉立创专业版的 Schematic5 / P1 导出。原工程副本仅在本地保存。J1 表示 XIAO 的 GPIO1、GPIO2、GND，J2 表示 STM32 的 PA10、PA9、GND，顺序为 1 至 3。编号仅代表实验连接器。检查依赖这套映射和 probe.py 支持的源码格式。
+Python 3.13，无第三方依赖。在仓库根目录运行 python -B -m unittest -v 可离线复现 8 项测试。三份 JSON 均由 pins.js 在嘉立创专业版的 Schematic5 / P1 导出。原工程副本仅在本地保存。J1 表示 XIAO 的 GPIO1、GPIO2、GND，J2 表示 STM32 的 PA10、PA9、GND，顺序为 1 至 3。编号仅代表实验连接器。检查依赖这套映射和 probe.py 支持的源码格式。
 
     python check.py oneway.json "<STM32目录>" "<app_main.cpp路径>"
     python check.py oneway.json "<STM32目录>" "<app_main.cpp路径>" --duplex

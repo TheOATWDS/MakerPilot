@@ -1,6 +1,6 @@
 # MakerPilot 实验 01 · 按键加灯，保留串口发包
 
-离线教学实验。目标板为 XIAO ESP32-S3。运行下方三条命令后，打开本地生成的 report.html 查看图形，详细时间线在 results.json。各案例的 out 子目录包含编译日志、构建摘要和事件记录。
+离线教学实验。目标板为 XIAO ESP32-S3。运行任一复现流程后，打开本地生成的 report.html 查看图形，详细时间线在 results.json。各案例的 out 子目录包含编译日志、构建摘要和事件记录。
 
 ## 实验方法
 
@@ -10,7 +10,16 @@
 - 记录 UART 初始化、GPIO 模式、输出和发包。检查器用独立的预期事件判定，判完再对照故障标签。模拟端不模拟引脚复用的电气后果，B 的 21 次发送只说明调用了 println，不能说明真实引脚有输出。
 - 这批人为植入的故障只用于验证方法。未测试真实串口波形、应答、任意 C++、ESP32 系统调度、EDA 自动改图、模型成功率。主机程序直接执行本地代码，仅运行可信样例。
 
-## 复现
+## 仅验证主机行为
+
+在 regression 目录执行以下命令。需要 Python 3.13 和 g++，可用环境变量 CXX 指定编译器路径。仅对可信草图运行。
+
+    python -B test.py --host-only
+    python -B report.py
+
+此模式忽略已有的 ESP32 构建文件，令 target_build 为 UNKNOWN。base 与 A 应为 REVIEW，B 至 E 应为 BLOCK。只有每个场景都与独立预期相符时，测试套件才返回 0。两种模式共用 results.json 和 report.html，后一次运行会更新报告。
+
+## 同时核对 ESP32 编译产物
 
 在本目录运行。环境为 Arduino CLI、esp32:esp32:XIAO_ESP32S3 板包、Python 3、MinGW g++。可用 CXX 指定编译器路径。无需重新生成 cases。generate.py 只用于恢复初始六份案例，会覆盖同名文件。
 

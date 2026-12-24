@@ -1,6 +1,6 @@
 """Run trusted local lab sketches only. No download or flash."""
 from pathlib import Path
-import os,shutil,hashlib,json,subprocess,sys
+import argparse,os,shutil,hashlib,json,subprocess,sys
 root=Path(__file__).resolve().parent
 out=root/'out'
 cc=os.environ.get('CXX') or shutil.which('g++') or r'C:\Program Files\CodeBlocks\MinGW\bin\g++.exe'
@@ -27,7 +27,7 @@ def verify(trace,case,scenario):
     if led!=want:errors.append('LED_TRACE')
     return dict(errors=errors,ping_ms=times,led_ms_level=led,expected_led=want)
 
-def evaluate(case):
+def evaluate(case, host_only=False):
     d=out/case
     d.mkdir(parents=True,exist_ok=True)
     src=(root/'cases'/case/(case+'.ino')).read_bytes()
@@ -41,7 +41,7 @@ def evaluate(case):
         traces[scenario]=verify(trace,case,scenario)
     digest=hashlib.sha256(src).hexdigest()
     stamp=d/'build.json'
-    info=json.loads(stamp.read_text()) if stamp.exists() else {}
+    info=json.loads(stamp.read_text()) if not host_only and stamp.exists() else {}
     image=d/(case+'.ino.bin')
     built=(info.get('source')==digest and image.exists() and
            hashlib.sha256(image.read_bytes()).hexdigest()==info.get('binary') and info.get('board')=='esp32:esp32:XIAO_ESP32S3')
@@ -50,9 +50,13 @@ def evaluate(case):
                 decision='BLOCK' if errors else 'PASS' if built else 'REVIEW',
                 errors=errors,hardware='UNKNOWN',traces=traces)
 if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--host-only',action='store_true',
+                        help='Check host traces without requiring ESP32 build artifacts.')
+    args=parser.parse_args()
     results={}
     for case in ['base','A','B','C','D','E']:
-        r=results[case]=evaluate(case)
+        r=results[case]=evaluate(case,args.host_only)
         print(case,r['target_build'],r['decision'],r['errors'],len(r['traces']['press']['ping_ms']),r['traces']['press']['led_ms_level'],flush=True)
     (root/'results.json').write_text(json.dumps(results,indent=2))
     # Check the detector against labels only after deriving each verdict from traces.
@@ -60,4 +64,10 @@ if __name__=='__main__':
             'C':['PING_MISSING'],'D':['PING_SCHEDULE'],'E':['LED_TRACE']}
     for case,r in results.items():
         if r['errors']!=labels[case]:sys.exit('Unexpected outcome: '+case)
-    if any(r['target_build']!='PASS' for r in results.values()):sys.exit(2)
+        for scene,trace in r['traces'].items():
+            want=set(labels[case])
+            if scene=='idle':
+                want.discard('LED_TRACE')
+            if set(trace['errors'])!=want:
+                sys.exit(f"Unexpected errors: {case}/{scene}: {trace['errors']}")
+    if not args.host_only and any(r['target_build']!='PASS' for r in results.values()):sys.exit(2)
