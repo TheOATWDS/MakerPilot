@@ -1,28 +1,39 @@
-# LinkGuard 立项验证
+# MakerPilot · 造物领航
 
-目标是让开发者指定单向或双向 UART 需求，核对嘉立创 EDA 网络、双方固件及实际采样。只检查明确支持的配置。空网络不能视为相连。首个验证用本机 LED 工程，不含毕设源码和私人工程。
-初步验收要求为真实断线能改判，固件速率变化能定位，无采样不宣称实测通过。
+**给 ESP32 加一个按键，原来的串口还会每秒发送一次 PING 吗？**
+
+MakerPilot 为 AI 辅助改板提供软硬件协同检查和功能回归验证。当前原型有两个独立实验。LinkGuard 核对嘉立创 EDA 导出的 UART 网表，回归实验用同一份 Arduino 源码分别进行目标板编译和主机行为测试。
 
 #嘉立创EDA AI生态热身赛
 
-## 2026-12-18 首次验证
+## 先在本地跑起来
 
-本地 JLCEDA Pro 4.1.128，使用 aihw-cli-cases 临时副本。使用 lceda-pro open --headless --path 指定工程索引。等待 dmt_Schematic.getAllSchematicPagesInfo() 返回目标图页，使用 dmt_EditorControl.openDocument 打开对应 uuid。立即查询可能为空，等 5 秒也不一定够。用下列命令读取当前图页所属原理图。
-    
-    lceda-pro invoke --session <会话ID> --code-file pins.js
-    python probe.py "<包含 .ioc 的 STM32 工程目录>" "<ESP-IDF 的 app_main.cpp>"
+在仓库根目录运行。已用 Python 3.13 测试，无第三方 Python 依赖，无需开发板、账号或模型密钥。
 
-SCH_CASE1_LED 的 P1 通过 format validate。基线 J1.1 与 LED1.2 共 GND，J1.2 与 R1.1 共 VCC，R1.2 与 LED1.1 共 LED_A。在临时副本里删除 LED_A 导线后，最后两个引脚网络均为空，其余不变。另一份完整副本重新导出恢复六脚三网。读取 components 的 props.Designator 和 pinInfoMap，不能把两处空网络判为相连。pins.js 只读，不执行断线操作。
+~~~shell
+python -B -m unittest -v
+python -B demo_uart.py oneway.json
+python -B demo_uart.py oneway.json --duplex
+python -B demo_uart.py twoway.json --duplex
+python -B demo_uart.py twoway.json --esp-baud 9600
+~~~
 
-固件探针仅针对当前源码写法，打印 STM32 PA9/PA10、ESP32 GPIO1/2 和速率。两端均 115200，内存中单改 ESP32 为 9600 后差异检出。该脚本会执行此特定负例，不能用于任意工程。尚未验证实际烧录版本、双板网表或波形。
+| 输入 | 预期结果 |
+|---|---|
+| 单向图，单向要求 | PASS |
+| 同一张图，要求双向 | FAIL，RETURN_OPEN，缺少回传连接 |
+| 双向图，要求双向 | PASS |
+| 双向图，两端速率不同 | FAIL，BAUD |
 
-## 双板 UART 接口实验
+演示使用固定的六脚映射和指定速率。design_status 表示这些规则的检查结果，hardware_status 保持 UNKNOWN。示例错误接线只在软件中检查。未验证的实物连接、波形和业务应答均不在通过范围内。
 
-Python 3.13，无第三方依赖。在此目录运行 python -B -m unittest -v 可离线复现 8 项测试。三份 JSON 均由 pins.js 在嘉立创专业版的 Schematic5 / P1 导出。原工程副本仅在本地保存。J1 表示 XIAO 的 GPIO1、GPIO2、GND，J2 表示 STM32 的 PA10、PA9、GND，顺序为 1 至 3。编号仅代表实验连接器。检查依赖这套映射和 probe.py 支持的源码格式。
+## 项目目标与验收进度
 
-    python check.py oneway.json "<STM32目录>" "<app_main.cpp路径>"
-    python check.py oneway.json "<STM32目录>" "<app_main.cpp路径>" --duplex
-    python check.py twoway.json "<STM32目录>" "<app_main.cpp路径>" --duplex
-    python check.py conflict.json "<STM32目录>" "<app_main.cpp路径>"
+| 目标 | 验证方式 | 状态 |
+|---|---|---|
+| 读取嘉立创 EDA 图纸并核对串口 | [LinkGuard 实验与引脚映射](docs/linkguard.md)，8 项单元测试 | 限定样例已验证 |
+| 检测旧功能丢失、周期改变和按键漏响应 | [回归实验](regression/README.md)，六份草图、三组输入 | 已在本地主机模拟，未烧录 |
+| 支持受控改版 | 比较候选网表和固件，锁定旧引脚，复验后才允许应用 | 待集成 |
+| 接入 AI 开发工具并评估模型 | 相同任务复测，记录模型版本、调用命令和检查结果 | 待验证 |
 
-在本次双方均为 115200 的固件中依次应通过、缺少回传、通过、发送端冲突且正向缺失。退出码 0 通过，1 冲突，2 输入无法判定。仅检查源码中指定引脚、速率和直连网络，未验证预处理、实际波形、协议应答或板级电气特性。冲突图仅用于软件测试。
+LinkGuard 是项目早期验证模块。公开副本将最初三条提交中的个人邮箱替换为 GitHub 隐私邮箱，保留文件树、日期和提交说明。仓库不含个人毕设工程。

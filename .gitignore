@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.vscode/
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.bin
+*.elf
+*.exe
+*.log
+regression/out/
+regression/report.html
+regression/results.json
+learn[0-9]*.py
