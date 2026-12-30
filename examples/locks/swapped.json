@@ -1,0 +1,7 @@
+{
+  "pins": {"ESP_TX":"GPIO2", "ESP_RX":"GPIO1", "STM_TX":"PA9", "STM_RX":"PA10"},
+  "rows": [
+    ["J1","1","1","CONTROL_TX"], ["J1","2","2","VISION_TX"], ["J1","3","3","GND"],
+    ["J2","1","1","VISION_TX"], ["J2","2","2","CONTROL_TX"], ["J2","3","3","GND"]
+  ]
+}
