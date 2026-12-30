@@ -4,9 +4,9 @@
 
 在 [E 版程序](regression/cases/E/E.ino)中，串口按时发送了 21 次，按键却只让灯翻转了 1 次，预期是 3 次。原因是发送后的 `delay(1000)` 阻塞了按键扫描。[对照 A 版](regression/cases/A/A.ino)使用非阻塞计时，保留了两项功能。
 
-MakerPilot 面向使用 AI 修改硬件项目的开发者。目前有两个可独立运行的原型，分别检查嘉立创 EDA 导出的 UART 连接和 Arduino 程序的行为。AI 工具接入与两类验证的联动仍在开发计划中。
+MakerPilot 帮助开发者检查 AI 修改硬件项目后，原来的接线和功能是否仍符合要求。目前可离线核对嘉立创 EDA 导出的 UART 网表、比较连接器针表、检查引脚锁定项，并在电脑上模拟 Arduino 程序。只读工具可通过 Python 调用，AI 宿主和自动修改仍待集成。
 
-[验收表与路线图](docs/roadmap.md) · [网表来源和映射](docs/linkguard.md) · [复现按键实验](regression/README.md)
+[引脚锁定实验](docs/constraints.md) · [验收表与路线图](docs/roadmap.md) · [网表来源和映射](docs/linkguard.md) · [复现按键实验](regression/README.md)
 
 ## 快速体验 · 只需 Python
 
@@ -30,6 +30,20 @@ python -B demo_uart.py oneway.json --duplex
 | `python -B demo_uart.py conflict.json --duplex` | FAIL · 两个发送端相连，正反方向都缺线 |
 
 演示命令的 JSON 中，`design_status` 只判断六个已映射端子和指定波特率，`hardware_status` 始终为 `UNKNOWN`。故障样例仅供软件测试。用 `python -B -m unittest -v` 一次核对规则和上述命令的输出。
+
+## 检查接口和改板风险
+
+在仓库根目录运行以下命令，沿用上面的 Python 环境。
+
+~~~shell
+python -B connector.py j6.json
+python -B connector.py j6.json --mode wire
+python -B demo_locks.py
+~~~
+
+前两条按 [针表](j6.json) 检查 SY-SX1278 转接板和 A1 的 J6，预期均返回 FAIL，退出码为 1。直插时阵列和接头性别不匹配，改用飞线后仍缺 3V3。J6 的七个针位没有电源引出，模块针距和安装方向待核实。
+
+第三条打印六组对照。看 `swap_esp_only` 一行，程序与网表同步换脚，UART 仍为 PASS，但违反两项引脚锁，设计为 FAIL。[查看变更详情与 Python 调用](docs/constraints.md)。
 
 ## 在电脑上发现功能退化
 
