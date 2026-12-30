@@ -45,7 +45,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         faults = check(json.loads(args.netlist.read_text(encoding="utf-8-sig")),
-                       extract(args.stm_folder,args.esp_cpp.read_text(errors="replace")),
+                       extract(args.stm_folder,args.esp_cpp.read_text(encoding="utf-8-sig")),
                        args.duplex)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print("UNKNOWN",exc)

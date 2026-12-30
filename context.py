@@ -64,6 +64,36 @@ class UartContext:
             status = "CONFIRMED"
         return status, latest
 
+    def compare_baud(self, **assumptions):
+        """Compare source readings or a one-off scenario, without granting consent."""
+        fields = ("stm_baud", "esp_baud")
+        if not assumptions.keys() <= set(fields):
+            raise ValueError("仅支持两端波特率试算")
+        checked = validate_args(assumptions, {k: UART_FIELDS[k] for k in assumptions})
+        if not checked["success"]:
+            raise ValueError(checked["error"])
+        actual, sources, conflicts = {}, {}, {}
+        for field in fields:
+            status, records = self.inspect(field)
+            project = records.get("project")
+            actual[field] = project.value if project else None
+            sources[field] = project.source if project else None
+            if status == "CONFLICT":
+                conflicts[field] = records["intent"].value
+
+        def match(values):
+            if None in values.values():
+                return "UNKNOWN"
+            return "MATCH" if values["stm_baud"] == values["esp_baud"] else "MISMATCH"
+
+        report = dict(observed=actual, sources=sources, baud_status=match(actual),
+                      conflicting_targets=conflicts, revision=self.revision,
+                      hardware_status="UNKNOWN")
+        if assumptions:
+            trial = actual | checked["arguments"]
+            report["trial"] = dict(assumptions=checked["arguments"], baud_status=match(trial))
+        return report
+
     def execute(self, text):
         facts, issues = {}, {}
         for field in UART_FIELDS:

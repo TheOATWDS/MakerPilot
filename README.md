@@ -31,6 +31,10 @@ python -B demo_uart.py oneway.json --duplex
 
 演示命令的 JSON 中，`design_status` 只判断六个已映射端子和指定波特率，`hardware_status` 始终为 `UNKNOWN`。故障样例仅供软件测试。用 `python -B -m unittest -v` 一次核对规则和上述命令的输出。
 
+## 从源码读取波特率并试算
+
+运行 `python -B baud_report.py examples/baud/main.c examples/baud/app_main.cpp --try-stm 115200`。两份演示源码的速率不同，预期退出码为 1。试算结果显示改动后速率会匹配，原文件保持不变。[查看输入格式、证据和授权边界](docs/context.md)。
+
 ## 检查接口和改板风险
 
 在仓库根目录运行以下命令，沿用上面的 Python 环境。
