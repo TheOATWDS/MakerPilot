@@ -1,0 +1,7 @@
+{
+  "uart": {"filename": "twoway.json",
+   "duplex": true,
+   "stm_baud": 115200,
+   "esp_baud": 115200},
+  "locked_pins": {"ESP_TX": "GPIO1", "ESP_RX": "GPIO2"}
+}

@@ -10,7 +10,16 @@ def check_uart(filename, duplex, stm_baud, esp_baud):
     pins = {"ESP_TX": "GPIO1", "ESP_RX": "GPIO2", "STM_TX": "PA9", "STM_RX": "PA10"}
     path = Path(__file__).with_name(filename)
     rows = json.loads(path.read_text(encoding="utf-8-sig"))
-    errors = check(rows, (pins, stm_baud, esp_baud), duplex)
+
+    try:
+        errors = check(rows, (pins, stm_baud, esp_baud), duplex)
+    except ValueError as e:
+        return {
+            "design_status": "REVIEW",
+            "errors": [str(e)],
+            "hardware_status": "UNKNOWN"
+        }
+
     return {
         "netlist": filename,
         "duplex": duplex,

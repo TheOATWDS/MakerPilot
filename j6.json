@@ -1,0 +1,12 @@
+{
+  "module": {
+    "source": "SY-SX1278 V4.0 rear silkscreen, text upright, pins left. Pitch and installation orientation unconfirmed.",
+    "gender": "male", "pitch_mm": null, "rear_to_top": null,
+    "rows": [["MISO", "DIO0"], ["SCK", "MOSI"], ["RST", "NSS"], ["GND", "3V3"]]
+  },
+  "board": {
+    "source": "VisionDock A1 J6, top view. Gender from BOM. IRQ = DIO0, RST_RF = RST for this design.",
+    "gender": "male", "pitch_mm": 2.54,
+    "rows": [["GND"], ["DIO0"], ["RST"], ["MOSI"], ["MISO"], ["SCK"], ["NSS"]]
+  }
+}
